@@ -1,0 +1,85 @@
+{
+  "name": "snake-vs",
+  "displayName": "Snake VS",
+  "description": "Classic Snake game inside VS Code",
+  "version": "0.0.1",
+  "publisher": "retro-games",
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": ["snake", "game", "retro", "vscode", "extension"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/houssem9017/sudoku-vs.git"
+  },
+  "engines": {
+    "vscode": "^1.120.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "snake-vs.newGame", "title": "Snake: New Game", "icon": "$(add)" },
+      { "command": "snake-vs.highScores", "title": "Snake: High Scores" },
+      { "command": "snake-vs.settings", "title": "Snake: Settings" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "snake-vs", "title": "Snake VS", "icon": "$(symbol-number)" }
+      ]
+    },
+    "views": {
+      "snake-vs": [
+        { "type": "webview", "id": "snake-vs.gameView", "name": "Snake" }
+      ]
+    },
+    "configuration": {
+      "title": "Snake VS",
+      "properties": {
+        "snake-vs.gridSize": {
+          "type": "number", "default": 15, "minimum": 10, "maximum": 25,
+          "description": "Grid size (rows × cols)"
+        },
+        "snake-vs.speed": {
+          "type": "string", "default": "medium",
+          "enum": ["slow", "medium", "fast", "insane"],
+          "description": "Game speed"
+        },
+        "snake-vs.wrapMode": {
+          "type": "boolean", "default": true,
+          "description": "Snake wraps around edges"
+        },
+        "snake-vs.enableWalls": {
+          "type": "boolean", "default": false,
+          "description": "Enable wall obstacles"
+        },
+        "snake-vs.pauseOnBlur": {
+          "type": "boolean", "default": true,
+          "description": "Pause game when webview loses focus"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "npm run check-types && npm run lint && node esbuild.js",
+    "watch": "npm-run-all -p watch:*",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "package": "npm run check-types && npm run lint && node esbuild.js --production",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.120.0",
+    "@types/node": "22.x",
+    "typescript-eslint": "^8.56.1",
+    "eslint": "^9.39.3",
+    "esbuild": "^0.27.3",
+    "npm-run-all": "^4.1.5",
+    "typescript": "^5.9.3",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2"
+  }
+}
