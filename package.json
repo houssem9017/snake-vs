@@ -9,7 +9,7 @@
   "keywords": ["snake", "game", "retro", "vscode", "extension"],
   "repository": {
     "type": "git",
-    "url": "https://github.com/houssemdarraji/snake-vs.git"
+    "url": "https://github.com/houssem9017/sudoku-vs.git"
   },
   "engines": {
     "vscode": "^1.120.0"
