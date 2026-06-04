@@ -2,7 +2,7 @@
   "name": "snake-vs",
   "displayName": "Snake VS",
   "description": "Classic Snake game inside VS Code",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "houssemdarraji",
   "license": "MIT",
   "icon": "icon.png",
