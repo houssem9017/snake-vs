@@ -29,7 +29,7 @@ const vscode = acquireVsCodeApi();
 /* ── State ── */
 let game: SnakeStateData | null = null;
 let lastRender: number = 0;
-let iconUri: string = '';
+const iconUri: string = (document.querySelector('meta[name="snake-icon"]') as HTMLMetaElement)?.content || '';
 
 /* ── Init ── */
 function init() {
@@ -95,7 +95,7 @@ function buildUI() {
   menu.id = 'menu';
   menu.innerHTML = `
     <div style="text-align:center;margin-bottom:8px;">
-      <div id="menu-icon-wrap" style="font-size:24px;font-weight:700;letter-spacing:2px;display:flex;align-items:center;justify-content:center;gap:6px;">SNAKE</div>
+      <div id="menu-icon-wrap" style="font-size:24px;font-weight:700;letter-spacing:2px;display:flex;align-items:center;justify-content:center;gap:6px;"><img src="${iconUri}" style="height:24px;width:24px;vertical-align:middle;"> SNAKE</div>
     </div>
     <div class="snake-speed-row" id="speed-row">
       <button class="snake-speed-btn" data-speed="slow">Slow</button>
@@ -141,8 +141,7 @@ function bindEvents() {
       showGame();
       render();
     } else if (msg.type === 'welcome') {
-      const p = msg.payload as { speed?: string; iconUri?: string };
-      showMenu(p?.speed, p?.iconUri);
+      showMenu((msg.payload as { speed?: string })?.speed);
     } else if (msg.type === 'highScores') {
       showHighScores(msg.payload as { score: number; level: number; date: string }[]);
     }
@@ -208,7 +207,7 @@ function post(type: string, ...args: unknown[]) {
 }
 
 /* ── View switching ── */
-function showMenu(speed?: string, icon?: string) {
+function showMenu(speed?: string) {
   byId('menu').classList.remove('hidden');
   byId('board').classList.add('hidden');
   byId('toolbar').classList.add('hidden');
@@ -216,10 +215,6 @@ function showMenu(speed?: string, icon?: string) {
   byId('overlay').classList.add('hidden');
   document.querySelector('.snake-controls')?.classList.add('hidden');
   game = null;
-  if (icon) { iconUri = icon; }
-  if (iconUri) {
-    byId('menu-icon-wrap').innerHTML = `<img src="${iconUri}" style="height:24px;width:24px;vertical-align:middle;"> SNAKE`;
-  }
   if (speed) {
     document.querySelectorAll('.snake-speed-btn').forEach(b => {
       b.classList.toggle('active', (b as HTMLElement).dataset.speed === speed);

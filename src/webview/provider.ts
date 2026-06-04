@@ -12,7 +12,6 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
   public static readonly viewId = 'snake-vs.gameView';
   private _view?: vscode.WebviewView;
   private _messageHandler?: (message: WebviewMessage) => void;
-  private _iconUri?: vscode.Uri;
 
   constructor(private readonly _extensionUri: vscode.Uri) {}
 
@@ -30,9 +29,6 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
       enableScripts: true,
       localResourceRoots: [this._extensionUri],
     };
-    this._iconUri = webviewView.webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'icon.png')
-    );
     webviewView.webview.html = this._getHtml();
 
     webviewView.webview.onDidReceiveMessage(
@@ -55,10 +51,7 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
 
   public showWelcome() {
     const speed = vscode.workspace.getConfiguration('snake-vs').get<string>('speed', 'medium');
-    this.postMessage({
-      type: 'welcome',
-      payload: { speed, iconUri: this._iconUri?.toString() },
-    });
+    this.postMessage({ type: 'welcome', payload: { speed } });
   }
 
   public showHighScores(scores: unknown) {
@@ -98,13 +91,18 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
 
     const nonce = getNonce();
 
+    const iconUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this._extensionUri, 'icon.png')
+    );
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource}; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <link href="${styleUri}" rel="stylesheet">
+  <meta name="snake-icon" content="${iconUri}">
   <title>Snake VS</title>
 </head>
 <body>
