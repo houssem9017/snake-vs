@@ -3,13 +3,13 @@
   "displayName": "Snake VS",
   "description": "Classic Snake game inside VS Code",
   "version": "0.0.1",
-  "publisher": "retro-games",
+  "publisher": "houssemdarraji",
   "license": "MIT",
   "icon": "icon.png",
   "keywords": ["snake", "game", "retro", "vscode", "extension"],
   "repository": {
     "type": "git",
-    "url": "https://github.com/houssem9017/sudoku-vs.git"
+    "url": "https://github.com/houssemdarraji/snake-vs.git"
   },
   "engines": {
     "vscode": "^1.120.0"
