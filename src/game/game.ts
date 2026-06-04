@@ -2,13 +2,17 @@ import { SnakeGameState, Direction, Position, Speed, GridCell } from './types';
 
 const SPEED_MS: Record<Speed, number> = {
   slow: 200,
-  medium: 130,
-  fast: 80,
+  medium: 150,
+  fast: 100,
   insane: 50,
 };
 
 export function getIntervalMs(speed: Speed): number {
   return SPEED_MS[speed];
+}
+
+export function getEffectiveIntervalMs(speed: Speed, level: number): number {
+  return Math.round(SPEED_MS[speed] * Math.pow(0.96, level - 1));
 }
 
 export function createGameState(gridSize: number, speed: Speed, wrapMode: boolean, enableWalls: boolean): SnakeGameState {
@@ -82,7 +86,7 @@ export function buildGrid(state: SnakeGameState): GridCell[][] {
     grid[o.row][o.col].type = 'obstacle';
   }
 
-  grid[food.row][food.col].type = 'food';
+  grid[food.row][food.col].type = state.foodEaten % 5 === 4 ? 'special-food' : 'food';
 
   for (let i = snake.length - 1; i >= 0; i--) {
     const s = snake[i];
@@ -148,10 +152,10 @@ export function tick(state: SnakeGameState): SnakeGameState {
     return { ...s, status: 'lost' };
   }
 
-  // Self collision (skip tail if we're about to remove it)
+  // Self collision
   const willEat = newHead.row === s.food.row && newHead.col === s.food.col;
-  const snakeWithoutTail = willEat ? s.snake : s.snake.slice(0, -1);
-  const hitSelf = snakeWithoutTail.some(p => p.row === newHead.row && p.col === newHead.col);
+  const bodySegments = willEat ? s.snake : s.snake.slice(1);
+  const hitSelf = bodySegments.some(p => p.row === newHead.row && p.col === newHead.col);
   if (hitSelf) {
     return { ...s, status: 'lost' };
   }
@@ -170,7 +174,8 @@ export function tick(state: SnakeGameState): SnakeGameState {
   let newFoodEaten = s.foodEaten;
 
   if (willEat) {
-    newScore += s.level * 10;
+    const isSpecial = s.foodEaten % 5 === 4;
+    newScore += isSpecial ? s.level * 50 : s.level * 10;
     newFoodEaten += 1;
 
     if (newFoodEaten % 5 === 0) {

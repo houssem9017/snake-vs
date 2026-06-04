@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
 /* ── Types ── */
-type CellType = 'empty' | 'snake' | 'snake-head' | 'food' | 'obstacle';
+type CellType = 'empty' | 'snake' | 'snake-head' | 'food' | 'special-food' | 'obstacle';
 
 interface SnakeStateData {
   grid: CellType[][];
@@ -29,6 +29,7 @@ const vscode = acquireVsCodeApi();
 /* ── State ── */
 let game: SnakeStateData | null = null;
 let lastRender: number = 0;
+let iconUri: string = '';
 
 /* ── Init ── */
 function init() {
@@ -94,8 +95,7 @@ function buildUI() {
   menu.id = 'menu';
   menu.innerHTML = `
     <div style="text-align:center;margin-bottom:8px;">
-      <div style="font-size:24px;font-weight:700;letter-spacing:2px;">🐍 SNAKE</div>
-      <div style="font-size:10px;color:var(--vscode-descriptionForeground);">VS Code Edition</div>
+      <div id="menu-icon-wrap" style="font-size:24px;font-weight:700;letter-spacing:2px;display:flex;align-items:center;justify-content:center;gap:6px;">SNAKE</div>
     </div>
     <div class="snake-speed-row" id="speed-row">
       <button class="snake-speed-btn" data-speed="slow">Slow</button>
@@ -127,10 +127,12 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.snake-speed-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      post('setSpeed', (btn as HTMLElement).dataset.speed);
     });
   });
 
   document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', onKeyUp);
 
   window.addEventListener('message', (ev) => {
     const msg = ev.data;
@@ -139,23 +141,65 @@ function bindEvents() {
       showGame();
       render();
     } else if (msg.type === 'welcome') {
-      showMenu();
+      const p = msg.payload as { speed?: string; iconUri?: string };
+      showMenu(p?.speed, p?.iconUri);
     } else if (msg.type === 'highScores') {
       showHighScores(msg.payload as { score: number; level: number; date: string }[]);
+    }
+  });
+
+  byId('overlay').addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const btn = target.closest('button');
+    if (!btn) { return; }
+    switch (btn.id) {
+      case 'ov-new': post('newGame'); break;
+      case 'ov-menu': post('menu'); break;
+      case 'ov-resume': post('pause'); break;
+      case 'hs-close': byId('overlay').classList.add('hidden'); break;
     }
   });
 }
 
 /* ── Keyboard ── */
+const heldDirs = new Set<string>();
+
+function dirFromKey(k: string): string | null {
+  if (k === 'ArrowUp' || k === 'w' || k === 'W') { return 'up'; }
+  if (k === 'ArrowDown' || k === 's' || k === 'S') { return 'down'; }
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') { return 'left'; }
+  if (k === 'ArrowRight' || k === 'd' || k === 'D') { return 'right'; }
+  return null;
+}
+
+function resolveDirs() {
+  if (heldDirs.size === 0) { return; }
+  if (heldDirs.has('up')) { post('direction', 'up'); return; }
+  if (heldDirs.has('down')) { post('direction', 'down'); return; }
+  if (heldDirs.has('left')) { post('direction', 'left'); return; }
+  if (heldDirs.has('right')) { post('direction', 'right'); }
+}
+
 function onKey(e: KeyboardEvent) {
   const k = e.key;
-  if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); post('direction', 'up'); return; }
-  if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); post('direction', 'down'); return; }
-  if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); post('direction', 'left'); return; }
-  if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); post('direction', 'right'); return; }
+  const dir = dirFromKey(k);
+  if (dir) {
+    e.preventDefault();
+    heldDirs.add(dir);
+    resolveDirs();
+    return;
+  }
   if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); post('pause'); return; }
   if (k === 'm' || k === 'M') { e.preventDefault(); post('menu'); return; }
   if (e.ctrlKey && k === 'z') { e.preventDefault(); post('undo'); }
+}
+
+function onKeyUp(e: KeyboardEvent) {
+  const dir = dirFromKey(e.key);
+  if (dir) {
+    heldDirs.delete(dir);
+    resolveDirs();
+  }
 }
 
 /* ── Post to extension host ── */
@@ -164,7 +208,7 @@ function post(type: string, ...args: unknown[]) {
 }
 
 /* ── View switching ── */
-function showMenu() {
+function showMenu(speed?: string, icon?: string) {
   byId('menu').classList.remove('hidden');
   byId('board').classList.add('hidden');
   byId('toolbar').classList.add('hidden');
@@ -172,6 +216,15 @@ function showMenu() {
   byId('overlay').classList.add('hidden');
   document.querySelector('.snake-controls')?.classList.add('hidden');
   game = null;
+  if (icon) { iconUri = icon; }
+  if (iconUri) {
+    byId('menu-icon-wrap').innerHTML = `<img src="${iconUri}" style="height:24px;width:24px;vertical-align:middle;"> SNAKE`;
+  }
+  if (speed) {
+    document.querySelectorAll('.snake-speed-btn').forEach(b => {
+      b.classList.toggle('active', (b as HTMLElement).dataset.speed === speed);
+    });
+  }
 }
 
 function showGame() {
@@ -233,18 +286,13 @@ function renderOverlay() {
     ov.classList.add('won');
     ov.innerHTML = `<div class="overlay-box"><div class="overlay-title">You Won!</div><div class="overlay-sub">Score: ${game.score} &middot; Level: ${game.level}</div><div class="overlay-buttons"><button class="snake-mbtn" id="ov-new">Play Again</button><button class="snake-mbtn" id="ov-menu">Return to Menu</button></div></div>`;
     ov.classList.remove('hidden');
-    byId('ov-new').addEventListener('click', () => post('newGame'));
-    byId('ov-menu').addEventListener('click', () => post('menu'));
   } else if (game.status === 'lost') {
     ov.classList.add('lost');
     ov.innerHTML = `<div class="overlay-box"><div class="overlay-title">Game Over</div><div class="overlay-sub">Score: ${game.score} &middot; Level: ${game.level}</div><div class="overlay-buttons"><button class="snake-mbtn" id="ov-new">Try Again</button><button class="snake-mbtn" id="ov-menu">Return to Menu</button></div></div>`;
     ov.classList.remove('hidden');
-    byId('ov-new').addEventListener('click', () => post('newGame'));
-    byId('ov-menu').addEventListener('click', () => post('menu'));
   } else if (game.status === 'paused') {
-    ov.innerHTML = `<div class="overlay-box"><div class="overlay-title">Paused</div><button class="snake-mbtn" id="ov-resume">Resume</button></div>`;
+    ov.innerHTML = `<div class="overlay-box"><div class="overlay-title">Paused</div><div class="overlay-buttons"><button class="snake-mbtn" id="ov-resume">Resume</button><button class="snake-mbtn" id="ov-menu">Return to Menu</button></div></div>`;
     ov.classList.remove('hidden');
-    byId('ov-resume').addEventListener('click', () => post('pause'));
   } else {
     ov.classList.add('hidden');
   }
@@ -270,7 +318,6 @@ function showHighScores(scores: { score: number; level: number; date: string }[]
     <button class="snake-mbtn" id="hs-close">Close</button>
   </div>`;
   ov.classList.remove('hidden');
-  byId('hs-close').addEventListener('click', () => ov.classList.add('hidden'));
 }
 
 /* ── Helpers ── */

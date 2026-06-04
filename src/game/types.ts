@@ -25,7 +25,7 @@ export interface SnakeGameState {
 }
 
 export interface GridCell {
-  type: 'empty' | 'snake' | 'snake-head' | 'food' | 'obstacle';
+  type: 'empty' | 'snake' | 'snake-head' | 'food' | 'special-food' | 'obstacle';
 }
 
 export interface HighScoreEntry {

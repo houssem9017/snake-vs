@@ -12,6 +12,7 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
   public static readonly viewId = 'snake-vs.gameView';
   private _view?: vscode.WebviewView;
   private _messageHandler?: (message: WebviewMessage) => void;
+  private _iconUri?: vscode.Uri;
 
   constructor(private readonly _extensionUri: vscode.Uri) {}
 
@@ -29,6 +30,9 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
       enableScripts: true,
       localResourceRoots: [this._extensionUri],
     };
+    this._iconUri = webviewView.webview.asWebviewUri(
+      vscode.Uri.joinPath(this._extensionUri, 'icon.png')
+    );
     webviewView.webview.html = this._getHtml();
 
     webviewView.webview.onDidReceiveMessage(
@@ -50,7 +54,11 @@ export class SnakeViewProvider implements vscode.WebviewViewProvider {
   }
 
   public showWelcome() {
-    this.postMessage({ type: 'welcome' });
+    const speed = vscode.workspace.getConfiguration('snake-vs').get<string>('speed', 'medium');
+    this.postMessage({
+      type: 'welcome',
+      payload: { speed, iconUri: this._iconUri?.toString() },
+    });
   }
 
   public showHighScores(scores: unknown) {

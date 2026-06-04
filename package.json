@@ -25,7 +25,7 @@
     ],
     "viewsContainers": {
       "activitybar": [
-        { "id": "snake-vs", "title": "Snake VS", "icon": "$(symbol-number)" }
+        { "id": "snake-vs", "title": "Snake VS", "icon": "snake-icon.svg" }
       ]
     },
     "views": {

@@ -4,7 +4,7 @@ import {
   SnakeGameState, Direction, Speed, HighScoreEntry
 } from './game/types';
 import {
-  createGameState, tick, setDirection, togglePause, startGame, getIntervalMs
+  createGameState, tick, setDirection, togglePause, startGame, getEffectiveIntervalMs
 } from './game/game';
 
 let provider: SnakeViewProvider;
@@ -80,6 +80,9 @@ function handleWebviewMessage(context: vscode.ExtensionContext, message: { type:
     case 'restart':
       handleNewGame(context);
       break;
+    case 'setSpeed':
+      handleSetSpeed(message.payload);
+      break;
     case 'direction':
       handleDirection(context, message.payload);
       break;
@@ -116,6 +119,14 @@ function handleHighScores(context: vscode.ExtensionContext) {
   provider.showHighScores(scores);
 }
 
+function handleSetSpeed(payload: unknown) {
+  const args = payload as unknown[];
+  const speed = args[0] as Speed;
+  if (['slow', 'medium', 'fast', 'insane'].includes(speed)) {
+    vscode.workspace.getConfiguration('snake-vs').update('speed', speed, vscode.ConfigurationTarget.Global);
+  }
+}
+
 function handleSettings() {
   vscode.commands.executeCommand('workbench.action.openSettings', 'snake-vs');
 }
@@ -124,8 +135,9 @@ function startGameLoop(context: vscode.ExtensionContext) {
   stopGameLoop();
   if (!currentGame) {return;}
 
-  const interval = getIntervalMs(currentGame.speed);
-  gameInterval = setInterval(() => {
+  let currentInterval = getEffectiveIntervalMs(currentGame.speed, currentGame.level);
+
+  const tickFn = () => {
     if (!currentGame || currentGame.status !== 'playing') {return;}
     currentGame = tick(currentGame);
     provider.updateGameState(currentGame);
@@ -134,8 +146,18 @@ function startGameLoop(context: vscode.ExtensionContext) {
       stopGameLoop();
       stopTimer();
       handleGameEnd(context);
+      return;
     }
-  }, interval);
+
+    const newInterval = getEffectiveIntervalMs(currentGame.speed, currentGame.level);
+    if (newInterval !== currentInterval) {
+      currentInterval = newInterval;
+      clearInterval(gameInterval!);
+      gameInterval = setInterval(tickFn, newInterval);
+    }
+  };
+
+  gameInterval = setInterval(tickFn, currentInterval);
 }
 
 function stopGameLoop() {
